@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import contextlib
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from fastapi import APIRouter, Form, HTTPException, Request
@@ -115,6 +115,42 @@ async def ajout_submit(
 
     await create_lot(payload)
     return RedirectResponse(url=request.headers.get("x-ingress-path", "") + "/web/lots", status_code=303)
+
+
+@router.get("/web/inventaire", response_class=HTMLResponse)
+async def inventaire_form(request: Request) -> HTMLResponse:
+    """Formulaire d'inventaire : sacs comptés, poids du sac du dernier lot."""
+    async with connection() as conn:
+        stock_kg, stock_sacs = await get_stock(conn)
+        cur = await conn.execute("SELECT poids_sac_kg FROM lots ORDER BY date_achat DESC, id DESC LIMIT 1")
+        lot = await cur.fetchone()
+    return templates.TemplateResponse(
+        request,
+        "inventaire.html",
+        {"stock_kg": stock_kg, "stock_sacs": stock_sacs, "poids_sac_kg": lot["poids_sac_kg"] if lot else None},
+    )
+
+
+@router.post("/web/inventaire")
+async def inventaire_submit(
+    request: Request,
+    sacs: int = Form(..., ge=0),
+    poids_sac_kg: float = Form(..., gt=0),
+    notes: str = Form(""),
+) -> RedirectResponse:
+    """Ramène le stock au comptage par un mouvement `inventaire` (hors conso)."""
+    async with connection() as conn:
+        stock_kg, stock_sacs = await get_stock(conn)
+        ecart_sacs = sacs - stock_sacs
+        ecart_kg = round(sacs * poids_sac_kg - stock_kg, 3)
+        if ecart_sacs or ecart_kg:
+            await conn.execute(
+                """INSERT INTO mouvements (type, date, sacs, poids_kg, source, notes)
+                   VALUES ('inventaire', ?, ?, ?, 'web_ui', ?)""",
+                (datetime.now().isoformat(timespec="seconds"), ecart_sacs, ecart_kg, notes or None),
+            )
+            await conn.commit()
+    return RedirectResponse(url=request.headers.get("x-ingress-path", "") + "/web/mouvements", status_code=303)
 
 
 @router.get("/web/lots", response_class=HTMLResponse)

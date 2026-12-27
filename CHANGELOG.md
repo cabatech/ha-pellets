@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.0 — 2026-12-27
+
+- Nouvelle page « Inventaire » : saisir le nombre de sacs comptés remet le stock à jour. L'écart apparaît dans les mouvements et ne compte pas dans la consommation.
+
 ## 2.0.2 — 2026-11-14
 
 - Autonomie, prix moyen et conso d'hier gardent leurs statistiques à long terme (plus d'alerte « n'a plus de classe d'état »).

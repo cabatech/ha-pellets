@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Inventaire · Gestion Pellets{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-2">Inventaire</h1>
+<p class="text-gray-600 mb-6">Stock enregistré : <strong>{{ stock_sacs }} sacs</strong> ({{ "%.1f"|format(stock_kg) }} kg). Saisissez ce que vous avez compté, l'écart est enregistré sans compter dans la consommation.</p>
+
+<form method="post" action="web/inventaire" class="bg-white rounded-lg shadow p-6 max-w-md space-y-4">
+    <label class="block">
+        <span class="text-sm text-gray-700">Sacs comptés</span>
+        <input type="number" name="sacs" min="0" step="1" required inputmode="numeric" autofocus
+               class="mt-1 w-full border rounded px-3 py-3 text-lg">
+    </label>
+    <label class="block">
+        <span class="text-sm text-gray-700">Poids d'un sac (kg)</span>
+        <input type="number" name="poids_sac_kg" min="0.1" step="0.1" required value="{{ poids_sac_kg or '' }}"
+               class="mt-1 w-full border rounded px-3 py-3 text-lg">
+    </label>
+    <label class="block">
+        <span class="text-sm text-gray-700">Note (facultatif)</span>
+        <input type="text" name="notes" class="mt-1 w-full border rounded px-3 py-2">
+    </label>
+    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-3 rounded shadow">
+        Corriger le stock
+    </button>
+</form>
+{% endblock %}

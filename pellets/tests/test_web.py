@@ -143,3 +143,25 @@ async def test_ingress_prefix(client_with_data: AsyncClient) -> None:
         follow_redirects=False,
     )
     assert r.headers["location"] == "/api/hassio_ingress/abc/web/lots"
+
+
+async def test_inventaire_sets_stock_without_counting_as_conso(client_with_data: AsyncClient) -> None:
+    assert (await client_with_data.get("/web/inventaire")).status_code == 200
+    conso = (await client_with_data.get("/api/stats/conso")).json()
+
+    r = await client_with_data.post("/web/inventaire", data={"sacs": "5", "poids_sac_kg": "15"})
+    assert r.status_code == 303
+
+    assert (await client_with_data.get("/api/stock")).json() == {"poids_kg_total": 75.0, "sacs_total": 5}
+    assert (await client_with_data.get("/api/stats/conso")).json() == conso
+    last = (await client_with_data.get("/api/mouvements?type=inventaire")).json()
+    assert [(m["sacs"], m["poids_kg"]) for m in last] == [(-4, -60.0)]
+
+    # Same count again: nothing new is recorded
+    await client_with_data.post("/web/inventaire", data={"sacs": "5", "poids_sac_kg": "15"})
+    assert len((await client_with_data.get("/api/mouvements?type=inventaire")).json()) == 1
+
+
+async def test_inventaire_rejects_negative_count(client_with_data: AsyncClient) -> None:
+    r = await client_with_data.post("/web/inventaire", data={"sacs": "-1", "poids_sac_kg": "15"})
+    assert r.status_code == 422
